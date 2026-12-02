@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}申请请假 · 课题组请假系统{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>申请请假</h1>
+    <p class="muted">一次可以提交多条。同一天要请两个半天（如上午年假 + 下午不开心假），就分成两行填。</p>
+  </div>
+  <a class="btn" href="{{ url_for('index') }}">返回首页</a>
+</div>
+
+<section class="quota-strip">
+  {% for t in leave_types %}
+    <span class="chip">{{ t }}：剩余 <b>{{ summary[t].remaining }}</b> / 总 {{ summary[t].total }} 天</span>
+  {% endfor %}
+</section>
+
+<form method="post" class="card" id="apply-form" data-max="{{ config.MAX_BATCH_ROWS }}" data-quota='{{ summary|tojson }}'>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <table class="table form-table" id="rows-table">
+    <thead>
+      <tr>
+        <th style="width:130px">开始日期</th>
+        <th style="width:130px">结束日期</th>
+        <th style="width:100px">时段</th>
+        <th style="width:130px">类型</th>
+        <th>事由（选填，100 字内）</th>
+        <th style="width:90px">折算天数</th>
+        <th style="width:60px">操作</th>
+      </tr>
+    </thead>
+    <tbody id="rows-body">
+      {% set data = rows if rows else [] %}
+      {% for r in data %}
+      <tr class="row">
+        <td><input type="date" name="start_date" value="{{ r.start_date }}" required></td>
+        <td><input type="date" name="end_date" value="{{ r.end_date }}" required></td>
+        <td>
+          <select name="period">
+            {% for p in periods %}<option value="{{ p }}" {{ 'selected' if r.period == p }}>{{ p }}</option>{% endfor %}
+          </select>
+        </td>
+        <td>
+          <select name="leave_type" required>
+            <option value="">请选择</option>
+            {% for t in leave_types %}<option value="{{ t }}" {{ 'selected' if r.leave_type == t }}>{{ t }}</option>{% endfor %}
+          </select>
+        </td>
+        <td><input name="reason" value="{{ r.reason }}" maxlength="100" placeholder="例如：家中有事"></td>
+        <td class="days-cell">—</td>
+        <td><button type="button" class="btn tiny danger remove-row">删除</button></td>
+      </tr>
+      {% else %}
+      <tr class="row">
+        <td><input type="date" name="start_date" value="{{ today }}" required></td>
+        <td><input type="date" name="end_date" value="{{ today }}" required></td>
+        <td>
+          <select name="period">
+            {% for p in periods %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+          </select>
+        </td>
+        <td>
+          <select name="leave_type" required>
+            <option value="">请选择</option>
+            {% for t in leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+          </select>
+        </td>
+        <td><input name="reason" maxlength="100" placeholder="例如：家中有事"></td>
+        <td class="days-cell">—</td>
+        <td><button type="button" class="btn tiny danger remove-row">删除</button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div id="batch-summary" class="batch-summary"></div>
+
+  <div class="form-actions">
+    <button type="button" class="btn" id="add-row">+ 再加一条</button>
+    <span class="muted small">单次最多 {{ config.MAX_BATCH_ROWS }} 条；天数按自然日计算，周末和节假日照常计入。</span>
+    <button type="submit" class="btn primary">提交审核</button>
+  </div>
+</form>
+
+<p class="notice">提交前会按类型汇总校验额度：本批合计超过“剩余”时不会提交，并提示是哪一类不够。审批通过后才会正式扣减，驳回不影响额度。</p>
+
+<template id="row-template">
+  <tr class="row">
+    <td><input type="date" name="start_date" required></td>
+    <td><input type="date" name="end_date" required></td>
+    <td>
+      <select name="period">
+        {% for p in periods %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
+      </select>
+    </td>
+    <td>
+      <select name="leave_type" required>
+        <option value="">请选择</option>
+        {% for t in leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+      </select>
+    </td>
+    <td><input name="reason" maxlength="100" placeholder="例如：家中有事"></td>
+    <td class="days-cell">—</td>
+    <td><button type="button" class="btn tiny danger remove-row">删除</button></td>
+  </tr>
+</template>
+{% endblock %}

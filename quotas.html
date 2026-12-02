@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}额度总表 · 课题组请假系统{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>额度总表</h1>
+    <p class="muted">每位成员 5 类假期的总额度、已同意、待审核与剩余。只读展示，追加额度在下方表单操作。</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>为成员追加额度</h2></div>
+  <form method="post" action="{{ url_for('quota_add') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>成员
+      <select name="user_id" required>
+        {% for item in table %}
+        <option value="{{ item.user.id }}">{{ item.user.display_name }}（{{ item.user.username }}）</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>类型
+      <select name="leave_type" required>
+        {% for t in leave_types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>增加天数 <input name="days" type="number" step="0.5" min="0.5" max="365" required placeholder="如 2"></label>
+    <button class="btn primary" type="submit">追加</button>
+  </form>
+  <p class="muted small">只增不减；如需下调总额度，请直接改库或联系维护人。追加会记入操作日志。</p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>全员额度</h2></div>
+  <div class="table-scroll">
+    <table class="table dense">
+      <thead>
+        <tr>
+          <th rowspan="2">成员</th>
+          {% for t in leave_types %}<th colspan="4" class="center">{{ t }}</th>{% endfor %}
+        </tr>
+        <tr>
+          {% for t in leave_types %}
+          <th class="center small">总额</th><th class="center small">已同意</th><th class="center small">待审核</th><th class="center small">剩余</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in table %}
+        <tr>
+          <td>{{ item.user.display_name }}<div class="muted small">{{ item.user.username }}</div></td>
+          {% for t in leave_types %}
+            {% set q = item.summary[t] %}
+            <td class="center">{{ q.total }}</td>
+            <td class="center">{{ q.approved }}</td>
+            <td class="center muted">{{ q.pending }}</td>
+            <td class="center {{ 'low-text' if q.remaining <= 0 }}"><b>{{ q.remaining }}</b></td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

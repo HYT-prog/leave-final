@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}全部请假记录 · 课题组请假系统{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>全部请假记录</h1>
+    <p class="muted">所有人可见，用于互相知会。余额只在本人的首页/额度页展示，这里看不到别人的额度。</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('apply') }}">提交请假</a>
+</div>
+
+<form method="get" class="filters card">
+  <select name="status">
+    <option value="">全部状态</option>
+    {% for s in ['待审核','已同意','已驳回'] %}
+      <option value="{{ s }}" {{ 'selected' if args.get('status') == s }}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <select name="type">
+    <option value="">全部类型</option>
+    {% for t in leave_types %}
+      <option value="{{ t }}" {{ 'selected' if args.get('type') == t }}>{{ t }}</option>
+    {% endfor %}
+  </select>
+  <select name="member">
+    <option value="">全部成员</option>
+    {% for m in members %}
+      <option value="{{ m.id }}" {{ 'selected' if args.get('member') == m.id|string }}>{{ m.display_name }}</option>
+    {% endfor %}
+  </select>
+  <input name="q" value="{{ args.get('q','') }}" placeholder="搜姓名或事由">
+  <button class="btn" type="submit">筛选</button>
+  <a class="link" href="{{ url_for('records') }}">清空</a>
+  <span class="muted small">共 {{ total }} 条</span>
+</form>
+
+<section class="card">
+  {% if rows %}
+  <table class="table">
+    <thead>
+      <tr>
+        <th>申请人</th><th>类型</th><th>起止日期</th><th>时段</th><th>天数</th>
+        <th>事由</th><th>提交时间</th><th>状态</th><th>审核人</th><th>审核时间</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.display_name }}</td>
+        <td>{{ r.leave_type }}</td>
+        <td>{{ r.start_date }}{% if r.end_date != r.start_date %} ~ {{ r.end_date }}{% endif %}</td>
+        <td>{{ r.period }}</td>
+        <td>{{ r.days }}</td>
+        <td class="ellipsis" title="{{ r.reason }}{% if r.review_note %}｜审核备注：{{ r.review_note }}{% endif %}">{{ r.reason or '—' }}</td>
+        <td class="muted small">{{ r.created_at }}</td>
+        <td><span class="tag s-{{ r.status|sclass }}">{{ r.status }}</span></td>
+        <td>{{ r.reviewer_name or '—' }}</td>
+        <td class="muted small">{{ r.reviewed_at or '—' }}</td>
+      </tr>
+      {% if r.review_note %}
+      <tr class="subnote"><td></td><td colspan="9" class="muted small">审核备注：{{ r.review_note }}</td></tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% set pages = ((total - 1) // size) + 1 if total else 1 %}
+  <div class="pager">
+    {% if page > 1 %}
+      <a class="btn tiny" href="{{ page_url(page-1) }}">上一页</a>
+    {% endif %}
+    <span class="muted small">第 {{ page }} / {{ pages }} 页</span>
+    {% if page < pages %}
+      <a class="btn tiny" href="{{ page_url(page+1) }}">下一页</a>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="empty">没有符合条件的记录。</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · 课题组请假系统{% endblock %}
+{% block body %}
+<section class="auth-card">
+  <h1>{{ code }}</h1>
+  <p class="muted">{{ message }}</p>
+    <p><a class="btn primary" href="{{ url_for('index') }}">回首页</a></p>
+</section>
+{% endblock %}

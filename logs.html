@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}操作日志 · 课题组请假系统{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>操作日志</h1>
+    <p class="muted">最近 200 条。记录注册、审核、追加额度、权限调整、修改暗语等关键动作，便于事后核对。</p>
+  </div>
+</div>
+
+<section class="card">
+  {% if rows %}
+  <table class="table">
+    <thead><tr><th style="width:60px">ID</th><th>时间</th><th>操作人</th><th>动作</th><th>详情</th></tr></thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="muted">{{ r.id }}</td>
+        <td class="muted small">{{ r.created_at }}</td>
+        <td>{{ r.actor_name }}</td>
+        <td><span class="tag">{{ r.action }}</span></td>
+        <td class="muted small">{{ r.detail }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">暂无日志。</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}审批中心 · 课题组请假系统{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>审批中心</h1>
+    <p class="muted">同意后立即扣减该成员对应假期额度；驳回不扣减。审批意见选填，会显示在记录里。</p>
+  </div>
+  <span class="badge">待审核 {{ rows|length }} 条</span>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>待处理</h2></div>
+  {% if rows %}
+  <table class="table">
+    <thead>
+      <tr><th>申请人</th><th>类型</th><th>起止日期</th><th>时段</th><th>天数</th><th>事由</th><th>提交时间</th><th style="width:260px">审核</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td>{{ r.display_name }}</td>
+        <td>{{ r.leave_type }}</td>
+        <td>{{ r.start_date }}{% if r.end_date != r.start_date %} ~ {{ r.end_date }}{% endif %}</td>
+        <td>{{ r.period }}</td>
+        <td>{{ r.days }}</td>
+        <td class="ellipsis" title="{{ r.reason }}">{{ r.reason or '—' }}</td>
+        <td class="muted small">{{ r.created_at }}</td>
+        <td>
+          <form method="post" action="{{ url_for('review', leave_id=r.id) }}" class="review-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input name="note" maxlength="100" placeholder="意见（选填）">
+            <button class="btn tiny primary" name="decision" value="approve"
+                    onclick="return confirm('确认同意这条请假？同意后将扣减额度。')">同意</button>
+            <button class="btn tiny danger" name="decision" value="reject"
+                    onclick="return confirm('确认驳回这条请假？驳回不扣额度。')">驳回</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">没有待审核的申请。</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>最近已处理</h2></div>
+  {% if done %}
+  <table class="table">
+    <thead>
+      <tr><th>申请人</th><th>类型</th><th>起止</th><th>天数</th><th>状态</th><th>审核人</th><th>审核时间</th><th>意见</th></tr>
+    </thead>
+    <tbody>
+      {% for r in done %}
+      <tr>
+        <td>{{ r.display_name }}</td>
+        <td>{{ r.leave_type }}</td>
+        <td>{{ r.start_date }} ~ {{ r.end_date }}</td>
+        <td>{{ r.days }}</td>
+        <td><span class="tag s-{{ r.status|sclass }}">{{ r.status }}</span></td>
+        <td>{{ r.reviewer_name or '—' }}</td>
+        <td class="muted small">{{ r.reviewed_at or '—' }}</td>
+        <td class="muted small">{{ r.review_note or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">还没有处理记录。</p>
+  {% endif %}
+</section>
+{% endblock %}

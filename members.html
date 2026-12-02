@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}成员管理 · 课题组请假系统{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>成员管理</h1>
+    <p class="muted">两种入队方式并存：成员自己用邀请暗语注册，或你在这里直接建账号。新成员自动获得默认额度。</p>
+  </div>
+  <a class="btn" href="{{ url_for('settings') }}">查看邀请暗语</a>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>手动添加成员</h2></div>
+  <form method="post" action="{{ url_for('member_add') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>账号 <input name="username" required placeholder="3–20 位字母/数字/下划线"></label>
+    <label>姓名 <input name="display_name" required placeholder="真实姓名"></label>
+    <label>初始密码 <input name="password" type="password" required placeholder="至少 8 位"></label>
+    <button class="btn primary" type="submit">创建成员</button>
+  </form>
+  <p class="muted small">创建后请把账号和初始密码单独发给本人，让对方首次登录后自行改密。</p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>全部成员（{{ rows|length }} 人）</h2></div>
+  <table class="table">
+    <thead>
+      <tr><th>ID</th><th>账号</th><th>姓名</th><th>角色</th><th>加入时间</th><th style="width:160px">权限操作</th></tr>
+    </thead>
+    <tbody>
+      {% for u in rows %}
+      <tr>
+        <td class="muted">{{ u.id }}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.display_name }}</td>
+        <td>{% if u.is_admin %}<span class="tag s-approved">管理员</span>{% else %}<span class="tag">成员</span>{% endif %}</td>
+        <td class="muted small">{{ u.created_at }}</td>
+        <td>
+          <form method="post" action="{{ url_for('member_role', user_id=u.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            {% if u.is_admin %}
+              <button class="btn tiny danger" name="action" value="demote"
+                      onclick="return confirm('取消「{{ u.display_name }}」的管理员权限？')">取消管理员</button>
+            {% else %}
+              <button class="btn tiny" name="action" value="promote"
+                      onclick="return confirm('授予「{{ u.display_name }}」管理员权限？')">设为管理员</button>
+            {% endif %}
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

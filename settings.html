@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}系统设置 · 课题组请假系统{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>系统设置</h1>
+    <p class="muted">这里只改“新成员注册用的邀请暗语”。改完立即生效，老成员不受影响、也不需要重新注册。</p>
+  </div>
+  <a class="btn" href="{{ url_for('members') }}">成员管理</a>
+</div>
+
+<section class="card">
+  <div class="card-head"><h2>邀请暗语</h2></div>
+  <form method="post" action="{{ url_for('invite_update') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>当前暗语
+      <input name="invite_code" value="{{ invite_code }}" minlength="4" maxlength="40" required>
+    </label>
+    <button class="btn primary" type="submit" onclick="return confirm('确认更新邀请暗语？旧暗语会立即失效。')">保存新暗语</button>
+  </form>
+  <p class="muted small">建议每季度或有人离组时更换一次；通过私聊/小群单独告知，不要贴在公开页面。默认值写在 config.py，库内值优先。</p>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>安全提醒</h2></div>
+  <ul class="tips">
+    <li>本系统只适合课题组内网或本机使用，<b>不要直接暴露到公网</b>。要在校外访问，请放在 VPN/内网，或在前端加 Nginx Basic Auth + HTTPS。</li>
+    <li>默认管理员账号务必在首次登录后改密；成员离职后请及时删除账号（可直接在库中删，或联系维护人）。</li>
+    <li>数据都在 <code>instance/leave.db</code> 一个文件里，定期复制这个文件即完成备份；恢复就是把它拷回去。</li>
+    <li>审核、追加额度、注册、改暗语都会写操作日志，出现争议时可对照日志核对。</li>
+  </ul>
+</section>
+{% endblock %}

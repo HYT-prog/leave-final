@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}首页 · 课题组请假系统{% endblock %}
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>{{ current_user.display_name }}，你好</h1>
+    <p class="muted">下面是你的假期额度。剩余 = 总额度 − 已同意 − 待审核，发起申请时会实时校验。</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('apply') }}">提交请假</a>
+</div>
+
+<section class="quota-grid">
+  {% for t in leave_types %}
+  {% set q = summary[t] %}
+  <div class="quota-card">
+    <div class="quota-top">
+      <span class="qname">{{ t }}</span>
+      <span class="qremain {{ 'low' if q.remaining <= 0 }}">{{ q.remaining }} <small>天可用</small></span>
+    </div>
+    <div class="bar"><i style="width: {{ (q.approved / q.total * 100) if q.total else 0 }}%"></i></div>
+    <div class="quota-nums">
+      <span>总额 <b>{{ q.total }}</b></span>
+      <span>已同意 <b>{{ q.approved }}</b></span>
+      <span>待审核 <b>{{ q.pending }}</b></span>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+{% if pending_total %}
+<p class="notice">你有 {{ pending_total }} 条请假正在等待审核，可到<a href="{{ url_for('records') }}">全部记录</a>查看状态。</p>
+{% endif %}
+
+<section class="card">
+  <div class="card-head">
+    <h2>我最近的申请</h2>
+    <a class="link" href="{{ url_for('records') }}?member={{ current_user.id }}">查看全部</a>
+  </div>
+  {% if mine %}
+  <table class="table">
+    <thead>
+      <tr><th>类型</th><th>起止日期</th><th>时段</th><th>天数</th><th>事由</th><th>状态</th><th>提交时间</th></tr>
+    </thead>
+    <tbody>
+      {% for r in mine %}
+      <tr>
+        <td>{{ r.leave_type }}</td>
+        <td>{{ r.start_date }}{% if r.end_date != r.start_date %} ~ {{ r.end_date }}{% endif %}</td>
+        <td>{{ r.period }}</td>
+        <td>{{ r.days }}</td>
+        <td class="ellipsis" title="{{ r.reason }}">{{ r.reason or '—' }}</td>
+        <td><span class="tag s-{{ r.status|sclass }}">{{ r.status }}</span></td>
+        <td class="muted small">{{ r.created_at }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">还没有请假记录。点右上角“提交请假”开始。</p>
+  {% endif %}
+</section>
+{% endblock %}

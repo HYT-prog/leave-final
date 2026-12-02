@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}登录 · 课题组请假系统{% endblock %}
+{% block body %}
+<section class="auth-card">
+  <h1>登录</h1>
+  <p class="muted">用你的账号登录；忘记密码请联系管理员重置。</p>
+  <form method="post" class="form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>账号
+      <input name="username" required autofocus autocomplete="username" placeholder="例如 zhangsan">
+    </label>
+    <label>密码
+      <input name="password" type="password" required autocomplete="current-password" placeholder="至少 8 位">
+    </label>
+    <button type="submit" class="btn primary block">登录</button>
+  </form>
+  <p class="muted small">还没有账号？<a href="{{ url_for('auth.register') }}">用邀请暗语注册</a></p>
+</section>
+{% endblock %}

@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 运行数据（数据库、自动生成的密钥）绝不提交
+instance/*.db
+instance/*.db-wal
+instance/*.db-shm
+instance/secret_key
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
