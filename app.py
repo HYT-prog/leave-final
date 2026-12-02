@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta
 from functools import wraps
 
 from flask import (Flask, abort, flash, g, redirect, render_template, request,
-                   session, url_for)
+                   send_from_directory, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import config
@@ -27,7 +27,8 @@ DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 def create_app(test_config=None):
-    app = Flask(__name__, instance_relative_config=True)
+    # 平铺结构：模板直接放项目根目录，静态文件只暴露 style.css / app.js
+    app = Flask(__name__, instance_relative_config=True, template_folder=".", static_folder=None)
     app.config.from_mapping(
         SECRET_KEY=config.SECRET_KEY,
         DATABASE=os.path.join(app.root_path, config.DATABASE),
@@ -52,6 +53,13 @@ def create_app(test_config=None):
     database.init_app(app)
 
     _register_routes(app)
+
+    @app.get("/static/<path:filename>", endpoint="static")
+    def static_file(filename):
+        if filename not in ("style.css", "app.js"):
+            abort(404)
+        return send_from_directory(app.root_path, filename)
+
     app.jinja_env.filters["sclass"] = lambda status: {
         "待审核": "pending", "已同意": "approved", "已驳回": "rejected",
     }.get(status, "pending")
