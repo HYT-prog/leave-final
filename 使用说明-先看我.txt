@@ -1,24 +1,23 @@
-最简单的用法（不用装任何软件）
-==============================
+最简单的用法
+============
 
-1. 在 GitHub 新建一个 Private 仓库（不要勾 Add a README）。
-2. 在这个仓库页点 “uploading an existing file”。
-3. 把这个文件夹里的所有东西拖进去，注意 .devcontainer 文件夹也要拖（它是自动运行的关键）。
+1. 在 GitHub 新建一个 Private 仓库，不要勾 Add a README。
+2. 在这个仓库页点 uploading an existing file。
+3. 把这个文件夹里的所有文件拖进去（是平铺的，没有子文件夹），
+   注意不要漏掉 .devcontainer.json 这个文件（开头有个点）。
 4. 点 Commit changes。
-5. 仓库页点绿色 Code → Codespaces → Create codespace on main。
-6. 等 2-3 分钟，浏览器会自动打开登录页。
+5. 点绿色 Code → Codespaces → Create codespace on main。
+6. 等 2-3 分钟，浏览器自动打开登录页。
 
 账号：admin
 密码：Admin@12345
 
 进去后马上改密码，再改邀请暗语。
 
-如果浏览器没有自动打开：
-点底部的 Ports / 端口 面板，在 5000 那一行点地球图标。
+发给同事：
+Ports / 端口 面板右键 5000 → Port Visibility → Public，
+复制地址发给他们，只需设置一次。
 
-要发给同事：
-在 Ports 面板右键 5000 → Port Visibility → Public，
-然后把地址发给他们（只需设置一次）。
-
-注意：Codespaces 闲置会自动停，免费额度有限，适合试用；
-课题组每天正式用，建议用 Windows 免安装版放在一台常开的电脑上。
+提醒：
+Codespaces 闲置会自动停，免费额度有限，适合试用；
+每天正式用建议放到学校服务器或常开电脑。

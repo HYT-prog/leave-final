@@ -560,7 +560,7 @@ def _register_routes(app):
         flash("已%s「%s」的管理员权限" % ("授予" if new_value else "取消", target["display_name"]), "ok")
         return redirect(url_for("members"))
 
-    # ---------- 管理员：额度总表与追加 ----------
+    # ---------- 管理员：额度总表与设置总额度 ----------
     @app.get("/admin/quotas", endpoint="quotas")
     @admin_required
     def quotas():
@@ -571,38 +571,55 @@ def _register_routes(app):
             table.append({"user": u, "summary": quota_summary(db, u["id"])})
         return render_template("quotas.html", table=table)
 
-    @app.post("/admin/quotas", endpoint="quota_add")
+    @app.post("/admin/quotas", endpoint="quota_set")
     @admin_required
-    def quota_add():
+    def quota_set():
         try:
             user_id = int(request.form.get("user_id", ""))
-            days = float(request.form.get("days", ""))
+            total = float(request.form.get("total_days", ""))
         except ValueError:
-            flash("请填写正确的成员和天数", "err")
+            flash("请填写正确的成员和总额度", "err")
             return redirect(url_for("quotas"))
         leave_type = request.form.get("leave_type", "")
         if leave_type not in config.LEAVE_TYPES:
             flash("请假类型无效", "err")
             return redirect(url_for("quotas"))
-        if days <= 0 or days > 365 or abs(days * 2 - round(days * 2)) > 1e-9:
-            flash("追加天数需大于 0、不超过 365，且为 0.5 的倍数", "err")
+        if total < 0 or total > 365 or abs(total * 2 - round(total * 2)) > 1e-9:
+            flash("总额度需在 0–365 天之间，且为 0.5 的倍数", "err")
             return redirect(url_for("quotas"))
         db = database.get_db()
         target = db.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
         if target is None:
             flash("成员不存在", "err")
             return redirect(url_for("quotas"))
-        row = db.execute("SELECT * FROM quotas WHERE user_id=? AND leave_type=?",
+
+        approved = float(db.execute(
+            "SELECT COALESCE(SUM(days), 0) AS d FROM leaves "
+            "WHERE user_id=? AND leave_type=? AND status='已同意'",
+            (user_id, leave_type)).fetchone()["d"])
+        pending = float(db.execute(
+            "SELECT COALESCE(SUM(days), 0) AS d FROM leaves "
+            "WHERE user_id=? AND leave_type=? AND status='待审核'",
+            (user_id, leave_type)).fetchone()["d"])
+        occupied = approved + pending
+        if total < occupied - 1e-9:
+            flash("总额度不能低于已占用 %.1f 天（已同意 %.1f + 待审核 %.1f）"
+                  % (occupied, approved, pending), "err")
+            return redirect(url_for("quotas"))
+
+        row = db.execute("SELECT total_days FROM quotas WHERE user_id=? AND leave_type=?",
                          (user_id, leave_type)).fetchone()
+        old_total = float(row["total_days"]) if row else 0.0
         if row is None:
             db.execute("INSERT INTO quotas(user_id, leave_type, total_days) VALUES (?, ?, ?)",
-                       (user_id, leave_type, days))
+                       (user_id, leave_type, total))
         else:
-            db.execute("UPDATE quotas SET total_days=total_days+? WHERE user_id=? AND leave_type=?",
-                       (days, user_id, leave_type))
-        add_log("追加额度", "给 %s 的「%s」追加 %.1f 天" % (target["display_name"], leave_type, days))
+            db.execute("UPDATE quotas SET total_days=? WHERE user_id=? AND leave_type=?",
+                       (total, user_id, leave_type))
+        add_log("调整额度", "将 %s 的「%s」总额度由 %.1f 天改为 %.1f 天"
+                % (target["display_name"], leave_type, old_total, total))
         db.commit()
-        flash("已为「%s」追加「%s」%.1f 天" % (target["display_name"], leave_type, days), "ok")
+        flash("已将「%s」的「%s」总额度设为 %.1f 天" % (target["display_name"], leave_type, total), "ok")
         return redirect(url_for("quotas"))
 
     # ---------- 管理员：邀请暗语与日志 ----------

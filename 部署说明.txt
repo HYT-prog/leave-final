@@ -1,0 +1,74 @@
+请假审批系统 · 部署说明
+================================
+
+这个文件夹是“平铺版”：所有文件都在一层，没有子文件夹，
+方便直接拖到 GitHub 或云平台的网页上传框里。
+
+里面有三类文件：
+  app.py / config.py / db.py      程序本体
+  *.html / style.css / app.js     页面
+  flask_app.py                    云端部署入口
+  .devcontainer.json              GitHub Codespaces 自动启动配置
+  requirements.txt                依赖清单
+
+--------------------------------------------------
+方案 A：GitHub Codespaces（临时试用，会自己停）
+--------------------------------------------------
+1. GitHub 新建 Private 仓库，不勾 Add a README。
+2. 仓库页 Add file → Upload files，把本文件夹所有文件拖进去
+   （别漏 .devcontainer.json）。
+3. Commit changes。
+4. 绿色 Code → Codespaces → Create codespace on main。
+5. 等 2–3 分钟，登录页自动打开；没自动开就在 Ports 面板点 5000 的地球。
+6. 右键 5000 那行 → Port Visibility → Public，把地址发给同事。
+
+注意：Codespaces 只看编辑器里的操作，同事在网页上用不算活动，
+闲置 30 分钟就停，中途也会停。免费额度每月约 60 小时。
+适合自己边改边试，不适合每天正式使用。
+
+--------------------------------------------------
+方案 B：PythonAnywhere 免费版（一直在线，推荐）
+--------------------------------------------------
+1. 注册 https://www.pythonanywhere.com （选 Free，不用信用卡）。
+2. 进入后点顶部 Files → Upload a File，
+   把本文件夹打成 zip 上传（或者逐个上传）。
+3. 点顶部 Consoles → Bash，执行：
+      cd ~
+      unzip 请假系统.zip -d leave-system
+      cd leave-system
+      pip install --user flask
+   （没有 unzip 就用 python -m zipfile -e 请假系统.zip leave-system）
+4. 点顶部 Web → Add a new web app →
+   Flask → Python 3.10 → 路径填 /home/你的用户名/leave-system
+5. 打开生成的 WSGI 配置文件，把内容整体替换为：
+
+      import sys
+      path = '/home/你的用户名/leave-system'
+      if path not in sys.path:
+          sys.path.insert(0, path)
+      from flask_app import application
+
+6. 点 Reload，访问 https://你的用户名.pythonanywhere.com
+   账号 admin / Admin@12345，进去先改密码和邀请暗语。
+
+数据文件在 leave-system/instance/leave.db，备份就是下载这个文件。
+免费账户每天有 CPU 时间限制，20–30 人轻度使用够；用得多可升级 $5/月。
+
+--------------------------------------------------
+方案 C：学校服务器 / 实验室电脑
+--------------------------------------------------
+把本文件夹拷过去，装好 Python 3 和 Flask 后运行：
+
+      pip install -r requirements.txt
+      python app.py
+
+程序监听 0.0.0.0:5000，用服务器地址访问；建议前面加 nginx + gunicorn。
+数据同样在 instance/leave.db。
+
+--------------------------------------------------
+默认账号
+--------------------------------------------------
+管理员：admin / Admin@12345
+邀请暗语：KETIZU-2026
+默认额度：年假 5、病假 10、不开心假 1、福利假 0、其他 2
+额度总表页可以直接设置每人的总额度，可增可减。
