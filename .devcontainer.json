@@ -7,7 +7,8 @@
   "portsAttributes": {
     "5000": {
       "label": "Leave System",
-      "onAutoForward": "openBrowser"
+      "onAutoForward": "openBrowser",
+      "visibility": "public"
     }
   }
 }
